@@ -1,0 +1,149 @@
+-- 6.2.1 顾客用户表
+CREATE TABLE CUSTOMER (
+    CustomerID VARCHAR(20) PRIMARY KEY,
+    LoginName VARCHAR(50) UNIQUE NOT NULL,
+    LoginPassword VARCHAR(100) NOT NULL,
+    CustomerName VARCHAR(100) NOT NULL,
+    Address VARCHAR(255) NOT NULL,
+    Phone VARCHAR(20),
+    RegisterDate DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Balance DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (Balance >= 0),
+    TotalAmount DECIMAL(14,2) NOT NULL DEFAULT 0 CHECK (TotalAmount >= 0),
+    CreditLevelID INT NOT NULL,
+    FOREIGN KEY (CreditLevelID) REFERENCES CREDIT_LEVEL(CreditLevelID)
+);
+
+-- 6.2.2 管理员用户表
+CREATE TABLE ADMIN_USER (
+    AdminID VARCHAR(20) PRIMARY KEY,
+    LoginName VARCHAR(50) UNIQUE NOT NULL,
+    LoginPassword VARCHAR(100) NOT NULL,
+    RealName VARCHAR(100) NOT NULL,
+    Role VARCHAR(50) NOT NULL
+);
+
+-- 6.4.1 信用等级表（需先创建，因为 CUSTOMER 表引用它）
+CREATE TABLE CREDIT_LEVEL (
+    CreditLevelID INT PRIMARY KEY,
+    LevelName VARCHAR(50) NOT NULL,
+    DiscountRate DECIMAL(4,2) NOT NULL,
+    AllowOverdraft BOOLEAN NOT NULL DEFAULT FALSE,
+    OverdraftLimit DECIMAL(12,2)
+);
+
+-- 6.3.1 图书信息与库存表
+CREATE TABLE BOOK (
+    BookID VARCHAR(20) PRIMARY KEY,
+    Title VARCHAR(200) NOT NULL,
+    SeriesName VARCHAR(200),
+    VolumeNo INT,
+    Author1 VARCHAR(100) NOT NULL,
+    Author2 VARCHAR(100),
+    Author3 VARCHAR(100),
+    Author4 VARCHAR(100),
+    Publisher VARCHAR(100) NOT NULL,
+    Price DECIMAL(10,2) NOT NULL CHECK (Price >= 0),
+    Keywords VARCHAR(255),
+    CoverImage VARCHAR(255),
+    StockQty INT NOT NULL DEFAULT 0 CHECK (StockQty >= 0),
+    Suppliers VARCHAR(255),
+    LocationCode VARCHAR(50)
+);
+
+-- 6.5.1 订单主表
+CREATE TABLE `ORDER` (
+    OrderID VARCHAR(30) PRIMARY KEY,
+    CustomerID VARCHAR(20) NOT NULL,
+    OrderDate DATETIME NOT NULL,
+    ShipAddress VARCHAR(255) NOT NULL,
+    ReceiverName VARCHAR(100) NOT NULL,
+    ReceiverPhone VARCHAR(20) NOT NULL,
+    OrderAmount DECIMAL(14,2) NOT NULL CHECK (OrderAmount >= 0),
+    OrderDiscount DECIMAL(14,2) NOT NULL CHECK (OrderDiscount >= 0),
+    OrderNetAmount DECIMAL(14,2) NOT NULL CHECK (OrderNetAmount >= 0),
+    OrderStatus VARCHAR(20) NOT NULL,
+    PayStatus VARCHAR(20) NOT NULL,
+    Remark VARCHAR(255),
+    FOREIGN KEY (CustomerID) REFERENCES CUSTOMER(CustomerID)
+);
+
+-- 6.5.2 订单明细表
+CREATE TABLE ORDER_ITEM (
+    OrderID VARCHAR(30) NOT NULL,
+    ItemID INT NOT NULL,
+    BookID VARCHAR(20) NOT NULL,
+    ItemQty INT NOT NULL CHECK (ItemQty > 0),
+    ItemPrice DECIMAL(10,2) NOT NULL CHECK (ItemPrice >= 0),
+    ItemDiscount DECIMAL(10,2) NOT NULL CHECK (ItemDiscount >= 0),
+    ItemAmount DECIMAL(12,2) NOT NULL CHECK (ItemAmount >= 0),
+    PRIMARY KEY (OrderID, ItemID),
+    FOREIGN KEY (OrderID) REFERENCES `ORDER`(OrderID),
+    FOREIGN KEY (BookID) REFERENCES BOOK(BookID)
+);
+
+-- 6.5.3 发货记录表
+CREATE TABLE DELIVERY (
+    DeliveryID VARCHAR(30) PRIMARY KEY,
+    OrderID VARCHAR(30) NOT NULL,
+    DeliveryDate DATETIME NOT NULL,
+    DeliveryQty INT NOT NULL CHECK (DeliveryQty > 0),
+    LogisticsInfo VARCHAR(255),
+    FOREIGN KEY (OrderID) REFERENCES `ORDER`(OrderID)
+);
+
+-- 6.6.1 供应商信息表
+CREATE TABLE SUPPLIER (
+    SupplierID VARCHAR(20) PRIMARY KEY,
+    SupplierName VARCHAR(100) NOT NULL,
+    SupplierAddress VARCHAR(255) NOT NULL,
+    ContactPerson VARCHAR(100) NOT NULL,
+    ContactPhone VARCHAR(20) NOT NULL
+);
+
+-- 6.6.2 供应商供书关系表
+CREATE TABLE SUPPLIER_BOOK (
+    SupplierID VARCHAR(20) NOT NULL,
+    BookID VARCHAR(20) NOT NULL,
+    SupplyPrice DECIMAL(10,2) NOT NULL CHECK (SupplyPrice >= 0),
+    LeadTime INT NOT NULL CHECK (LeadTime > 0),
+    InStockFlag BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (SupplierID, BookID),
+    FOREIGN KEY (SupplierID) REFERENCES SUPPLIER(SupplierID),
+    FOREIGN KEY (BookID) REFERENCES BOOK(BookID)
+);
+
+-- 6.7.1 缺书登记表
+CREATE TABLE SHORTAGE (
+    ShortageID VARCHAR(30) PRIMARY KEY,
+    BookID VARCHAR(20) NOT NULL,
+    CustomerID VARCHAR(20),
+    ShortageQty INT NOT NULL CHECK (ShortageQty > 0),
+    ShortageDate DATETIME NOT NULL,
+    ShortageSource VARCHAR(20) NOT NULL,
+    ShortageStatus VARCHAR(20) NOT NULL,
+    FOREIGN KEY (BookID) REFERENCES BOOK(BookID),
+    FOREIGN KEY (CustomerID) REFERENCES CUSTOMER(CustomerID)
+);
+
+-- 6.7.2 采购单主表
+CREATE TABLE PURCHASE_ORDER (
+    POID VARCHAR(30) PRIMARY KEY,
+    SupplierID VARCHAR(20) NOT NULL,
+    PODate DATETIME NOT NULL,
+    POStatus VARCHAR(20) NOT NULL,
+    FOREIGN KEY (SupplierID) REFERENCES SUPPLIER(SupplierID)
+);
+
+-- 6.7.3 采购明细表
+CREATE TABLE PURCHASE_ITEM (
+    POID VARCHAR(30) NOT NULL,
+    ItemID INT NOT NULL,
+    BookID VARCHAR(20) NOT NULL,
+    POQty INT NOT NULL CHECK (POQty > 0),
+    POPrice DECIMAL(10,2) NOT NULL CHECK (POPrice >= 0),
+    ShortageID VARCHAR(30),
+    PRIMARY KEY (POID, ItemID),
+    FOREIGN KEY (POID) REFERENCES PURCHASE_ORDER(POID),
+    FOREIGN KEY (BookID) REFERENCES BOOK(BookID),
+    FOREIGN KEY (ShortageID) REFERENCES SHORTAGE(ShortageID)
+);
