@@ -16,3 +16,8 @@ mybatis:
     #驼峰命名
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+jwt:
+  # 注意：生产环境请使用环境变量或配置中心管理密钥
+  secret: "online-bookstore-demo-secret-key-please-change-me-123456"
+  expiration: 604800000 # 7天，单位毫秒
