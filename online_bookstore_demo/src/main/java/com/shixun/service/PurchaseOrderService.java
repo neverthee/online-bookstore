@@ -25,6 +25,16 @@ public interface PurchaseOrderService {
      * @return 分页结果
      */
     PageResult<PurchaseOrder> findPurchaseOrders(Integer page, Integer size);
+
+    /**
+     * 采购到货登记（单条明细）
+     *
+     * @param poid       采购单号
+     * @param itemId     明细行号
+     * @param arrivedQty 本次到货数量
+     * @return 更新后的采购单（仅包含主表状态）
+     */
+    PurchaseOrder receivePurchase(String poid, Integer itemId, Integer arrivedQty);
 }
 
 

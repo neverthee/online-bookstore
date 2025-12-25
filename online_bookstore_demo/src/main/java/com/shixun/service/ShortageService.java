@@ -9,14 +9,14 @@ import com.shixun.pojo.Shortage;
 public interface ShortageService {
 
     /**
-     * 顾客登记缺书
+     * 顾客登记缺书（根据书名）
      *
      * @param customerId 登录顾客ID（未登录可为 null）
-     * @param bookId     书号
+     * @param title      书名
      * @param qty        缺书数量
      * @return 创建后的缺书记录
      */
-    Shortage createCustomerShortage(String customerId, String bookId, Integer qty);
+    Shortage createCustomerShortageByTitle(String customerId, String title, Integer qty);
 
     /**
      * 管理端分页查询缺书记录列表

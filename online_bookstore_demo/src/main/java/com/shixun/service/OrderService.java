@@ -33,5 +33,21 @@ public interface OrderService {
      * @return 支付结果
      */
     boolean payOrder(String customerId, String orderId);
+
+    /**
+     * 管理员查询所有订单列表（分页，包含明细）
+     * @param page 页码（从1开始）
+     * @param size 每页大小
+     * @return 分页结果
+     */
+    PageResult<Order> findAllOrders(Integer page, Integer size);
+
+    /**
+     * 查询订单详情（包含明细）
+     * @param customerId 顾客ID
+     * @param orderId 订单ID
+     * @return 订单详情
+     */
+    Order findOrderDetail(String customerId, String orderId);
 }
 

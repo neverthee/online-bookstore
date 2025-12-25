@@ -307,5 +307,64 @@ public class OrderServiceImpl implements OrderService {
 
         return true;
     }
+
+    /**
+     * 管理员查询所有订单列表（分页，包含明细）
+     */
+    @Override
+    public PageResult<Order> findAllOrders(Integer page, Integer size) {
+        if (page == null || page < 1) {
+            page = 1;
+        }
+        if (size == null || size < 1) {
+            size = 10;
+        }
+        if (size > 100) {
+            size = 100;
+        }
+
+        Integer offset = (page - 1) * size;
+        List<Order> orderList = orderMapper.findAllOrders(offset, size);
+
+        // 为每个订单加载明细
+        if (orderList != null && !orderList.isEmpty()) {
+            for (Order order : orderList) {
+                List<OrderItem> items = orderMapper.findOrderItemsByOrderId(order.getOrderId());
+                order.setItems(items);
+            }
+        }
+
+        Long total = orderMapper.countAllOrders();
+        return new PageResult<>(orderList, total);
+    }
+
+    /**
+     * 查询订单详情（包含明细）
+     */
+    @Override
+    public Order findOrderDetail(String customerId, String orderId) {
+        // 查询订单
+        Order order = orderMapper.findByOrderId(orderId);
+        if (order == null) {
+            throw new RuntimeException("订单不存在");
+        }
+        
+        // 验证订单是否属于当前顾客
+        if (!order.getCustomerId().equals(customerId)) {
+            throw new RuntimeException("无权查看该订单");
+        }
+        
+        // 查询订单明细
+        List<OrderItem> items = orderMapper.findOrderItemsByOrderId(orderId);
+        
+        // 为每个明细项设置图书信息
+        for (OrderItem item : items) {
+            Book book = bookMapper.findByBookId(item.getBookId());
+            item.setBook(book);
+        }
+        
+        order.setItems(items);
+        return order;
+    }
 }
 

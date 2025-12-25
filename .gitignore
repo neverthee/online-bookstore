@@ -1,0 +1,41 @@
+# Java
+*.class
+*.log
+*.jar
+*.war
+*.ear
+target/
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+
+# Maven
+.mvn/
+mvnw
+mvnw.cmd
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dist/
+.vite/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 配置文件（包含敏感信息，建议不提交实际密码）
+# 可以提交模板文件，但实际配置建议使用环境变量
+# online_bookstore_demo/src/main/resources/application.yml
+

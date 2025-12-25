@@ -102,4 +102,49 @@ public class bookimpl implements bookservice {
         }
         return bookmapper.deleteBook(bookId);
     }
+
+    @Override
+    public Book findBookByTitle(String title) {
+        if (title == null || title.trim().isEmpty()) {
+            throw new IllegalArgumentException("书名不能为空");
+        }
+        Book book = bookmapper.findByTitle(title);
+        if (book == null) {
+            throw new RuntimeException("图书不存在");
+        }
+        return book;
+    }
+
+    @Override
+    public Book adjustStock(String bookId, Integer delta) {
+        if (bookId == null || bookId.trim().isEmpty()) {
+            throw new IllegalArgumentException("书号不能为空");
+        }
+        if (delta == null || delta == 0) {
+            throw new IllegalArgumentException("库存变化量不能为0");
+        }
+
+        // 查询当前图书信息
+        Book book = bookmapper.findByBookId(bookId);
+        if (book == null) {
+            throw new RuntimeException("书号不存在");
+        }
+
+        // 检查出库后库存是否小于0
+        int currentStock = book.getStockQty() != null ? book.getStockQty() : 0;
+        int newStock = currentStock + delta;
+        if (newStock < 0) {
+            throw new RuntimeException("出库后库存不能小于0（当前库存：" + currentStock + 
+                    "，调整数量：" + delta + "）");
+        }
+
+        // 执行库存调整
+        int rows = bookmapper.adjustStock(bookId, delta);
+        if (rows <= 0) {
+            throw new RuntimeException("库存调整失败");
+        }
+
+        // 返回更新后的图书信息
+        return bookmapper.findByBookId(bookId);
+    }
 }

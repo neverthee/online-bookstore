@@ -1,0 +1,11 @@
+@import "./base.css";
+
+#app {
+  font-weight: normal;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+}

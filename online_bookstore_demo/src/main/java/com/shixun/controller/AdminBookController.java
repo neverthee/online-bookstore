@@ -1,5 +1,6 @@
 package com.shixun.controller;
 
+import com.shixun.mapper.bookmapper;
 import com.shixun.pojo.Book;
 import com.shixun.pojo.BookQueryDTO;
 import com.shixun.pojo.PageResult;
@@ -7,6 +8,9 @@ import com.shixun.pojo.Result;
 import com.shixun.service.bookservice;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 管理端图书管理相关接口
@@ -17,6 +21,9 @@ public class AdminBookController {
 
     @Autowired
     private bookservice bookservice;
+
+    @Autowired
+    private bookmapper bookmapper;
 
     /**
      * 3.1 图书列表（后台）
@@ -106,6 +113,67 @@ public class AdminBookController {
         } catch (Exception e) {
             e.printStackTrace();
             return Result.error("删除图书失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 3.5 库存调整
+     * 路径：POST /api/admin/books/{bookId}/stock
+     * 描述：管理员调整图书库存数量（入库/出库）
+     */
+    @PostMapping("/books/{bookId}/stock")
+    public Result adjustStock(
+            @PathVariable String bookId,
+            @RequestBody Map<String, Object> body) {
+        
+        try {
+            // 获取库存变化量
+            Object deltaObj = body.get("delta");
+            if (deltaObj == null) {
+                return Result.error("库存变化量不能为空");
+            }
+            Integer delta;
+            try {
+                delta = Integer.parseInt(deltaObj.toString());
+            } catch (NumberFormatException e) {
+                return Result.error("库存变化量必须为整数");
+            }
+            if (delta == 0) {
+                return Result.error("库存变化量不能为0");
+            }
+
+            // 获取调整原因（可选）
+            String reason = body.get("reason") != null ? body.get("reason").toString() : null;
+
+            // 查询调整前的库存
+            Book oldBook = bookmapper.findByBookId(bookId);
+            if (oldBook == null) {
+                return Result.error("书号不存在");
+            }
+            Integer oldStockQty = oldBook.getStockQty() != null ? oldBook.getStockQty() : 0;
+            
+            // 调用service调整库存
+            Book updatedBook = bookservice.adjustStock(bookId, delta);
+            
+            // 构建返回数据
+            Map<String, Object> data = new HashMap<>();
+            data.put("bookId", bookId);
+            data.put("oldStockQty", oldStockQty);
+            data.put("newStockQty", updatedBook.getStockQty());
+            data.put("delta", delta);
+            if (reason != null) {
+                data.put("reason", reason);
+            }
+
+            return Result.success(data);
+
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        } catch (RuntimeException e) {
+            return Result.error(e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("库存调整失败：" + e.getMessage());
         }
     }
 }

@@ -98,5 +98,21 @@ public interface OrderMapper {
      */
     @Update("UPDATE `ORDER` SET OrderStatus = #{orderStatus} WHERE OrderID = #{orderId}")
     int updateOrderStatus(@Param("orderId") String orderId, @Param("orderStatus") String orderStatus);
+
+    /**
+     * 管理员查询所有订单列表（按时间倒序，分页）
+     */
+    @Select("SELECT OrderID, CustomerID, OrderDate, ShipAddress, ReceiverName, ReceiverPhone, " +
+            "OrderAmount, OrderDiscount, OrderNetAmount, OrderStatus, PayStatus, Remark " +
+            "FROM `ORDER` " +
+            "ORDER BY OrderDate DESC " +
+            "LIMIT #{offset}, #{size}")
+    List<Order> findAllOrders(@Param("offset") Integer offset, @Param("size") Integer size);
+
+    /**
+     * 统计所有订单总数
+     */
+    @Select("SELECT COUNT(*) FROM `ORDER`")
+    Long countAllOrders();
 }
 

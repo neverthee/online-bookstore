@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 顾客Mapper接口
@@ -50,5 +51,22 @@ public interface CustomerMapper {
     @Update("INSERT INTO CUSTOMER (CustomerID, LoginName, LoginPassword, CustomerName, Address, Phone, RegisterDate, Balance, TotalAmount, CreditLevelID) " +
             "VALUES (#{customerId}, #{loginName}, #{loginPassword}, #{customerName}, #{address}, #{phone}, NOW(), #{balance}, #{totalAmount}, #{creditLevelId})")
     int insertCustomer(Customer customer);
+
+    /**
+     * 分页查询客户列表（按登录名排序）
+     */
+    @Select("SELECT CustomerID AS customerId, LoginName AS loginName, CustomerName AS customerName, " +
+            "Address AS address, Phone AS phone, RegisterDate AS registerDate, " +
+            "Balance AS balance, TotalAmount AS totalAmount, CreditLevelID AS creditLevelId " +
+            "FROM CUSTOMER " +
+            "ORDER BY LoginName " +
+            "LIMIT #{offset}, #{size}")
+    List<Customer> findCustomers(@Param("offset") Integer offset, @Param("size") Integer size);
+
+    /**
+     * 统计客户总数
+     */
+    @Select("SELECT COUNT(*) FROM CUSTOMER")
+    Long countCustomers();
 }
 

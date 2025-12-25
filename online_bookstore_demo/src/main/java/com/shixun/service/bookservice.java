@@ -29,4 +29,17 @@ public interface bookservice {
      * 删除图书
      */
     int deleteBook(String bookId);
+
+    /**
+     * 根据书名查询图书详情
+     */
+    Book findBookByTitle(String title);
+
+    /**
+     * 调整图书库存
+     * @param bookId 书号
+     * @param delta 库存变化量（正数表示增加，负数表示减少）
+     * @return 调整后的图书信息
+     */
+    Book adjustStock(String bookId, Integer delta);
 }

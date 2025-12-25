@@ -78,10 +78,35 @@ public interface bookmapper {
     Book findByBookId(@Param("bookId") String bookId);
 
     /**
+     * 根据书名查询图书信息（精确匹配，返回第一本）
+     */
+    @Select("SELECT BookID, Title, SeriesName, VolumeNo, Author1, Author2, Author3, Author4, " +
+            "Publisher, Price, Keywords, CoverImage, StockQty, Suppliers, LocationCode " +
+            "FROM BOOK WHERE Title = #{title} LIMIT 1")
+    Book findByTitle(@Param("title") String title);
+
+    /**
+     * 根据前缀查询当前最大图书编号（用于生成 BookID）
+     */
+    @Select("SELECT BookID FROM BOOK " +
+            "WHERE BookID LIKE CONCAT(#{prefix}, '%') " +
+            "ORDER BY BookID DESC LIMIT 1")
+    String findMaxBookIdByPrefix(@Param("prefix") String prefix);
+
+    /**
      * 更新图书库存（减少库存，用于发货）
      */
     @Update("UPDATE BOOK SET StockQty = StockQty - #{qty} WHERE BookID = #{bookId} AND StockQty >= #{qty}")
     int decreaseStock(@Param("bookId") String bookId, @Param("qty") Integer qty);
+
+    /**
+     * 调整图书库存（增加或减少）
+     * @param bookId 书号
+     * @param delta 库存变化量（正数表示增加，负数表示减少）
+     * @return 更新的行数
+     */
+    @Update("UPDATE BOOK SET StockQty = StockQty + #{delta} WHERE BookID = #{bookId}")
+    int adjustStock(@Param("bookId") String bookId, @Param("delta") Integer delta);
 
     /**
      * 根据书号更新图书基础信息（动态更新，仅更新非 null 字段，不包含库存增减逻辑）

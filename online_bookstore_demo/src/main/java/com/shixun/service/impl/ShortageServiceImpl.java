@@ -25,15 +25,27 @@ public class ShortageServiceImpl implements ShortageService {
     private bookmapper bookMapper;
 
     @Override
-    public Shortage createCustomerShortage(String customerId, String bookId, Integer qty) {
-        if (bookId == null || bookId.trim().isEmpty()) {
-            throw new IllegalArgumentException("书号不能为空");
+    public Shortage createCustomerShortageByTitle(String customerId, String title, Integer qty) {
+        if (title == null || title.trim().isEmpty()) {
+            throw new IllegalArgumentException("书名不能为空");
         }
         if (qty == null || qty <= 0) {
             throw new IllegalArgumentException("缺书数量必须大于0");
         }
 
-        // 生成 ShortageID：例如 S202412220001
+        // 1. 根据书名查找图书
+        Book book = bookMapper.findByTitle(title.trim());
+        String bookId;
+        
+        if (book != null) {
+            // 如果找到，使用现有的BookID
+            bookId = book.getBookId();
+        } else {
+            // 如果未找到，创建临时图书记录
+            bookId = createTempBook(title.trim());
+        }
+
+        // 2. 生成 ShortageID：例如 S202412220001
         String prefix = "S" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String maxId = shortageMapper.findMaxShortageIdByPrefix(prefix);
         String newId;
@@ -45,9 +57,10 @@ public class ShortageServiceImpl implements ShortageService {
             newId = prefix + String.format("%04d", seq);
         }
 
+        // 3. 创建缺书记录
         Shortage shortage = new Shortage();
         shortage.setShortageId(newId);
-        shortage.setBookId(bookId.trim());
+        shortage.setBookId(bookId);
         shortage.setCustomerId(customerId);
         shortage.setShortageQty(qty);
         shortage.setShortageDate(LocalDateTime.now());
@@ -60,6 +73,41 @@ public class ShortageServiceImpl implements ShortageService {
         }
 
         return shortage;
+    }
+
+    /**
+     * 创建临时图书记录（用于缺书登记时书名不存在的情况）
+     * @param title 书名
+     * @return 生成的BookID
+     */
+    private String createTempBook(String title) {
+        // 生成 BookID：例如 B202412220001
+        String prefix = "B" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String maxId = bookMapper.findMaxBookIdByPrefix(prefix);
+        String newBookId;
+        if (maxId == null) {
+            newBookId = prefix + "0001";
+        } else {
+            String seqStr = maxId.substring(prefix.length());
+            int seq = Integer.parseInt(seqStr) + 1;
+            newBookId = prefix + String.format("%04d", seq);
+        }
+
+        // 创建临时图书记录，使用默认值填充必填字段
+        Book tempBook = new Book();
+        tempBook.setBookId(newBookId);
+        tempBook.setTitle(title);
+        tempBook.setAuthor1("待补充");  // 必填字段，使用默认值
+        tempBook.setPublisher("待补充"); // 必填字段，使用默认值
+        tempBook.setPrice(java.math.BigDecimal.ZERO); // 必填字段，使用默认值0
+        tempBook.setStockQty(0); // 库存为0
+
+        int rows = bookMapper.insertBook(tempBook);
+        if (rows <= 0) {
+            throw new RuntimeException("创建临时图书记录失败，请稍后重试");
+        }
+
+        return newBookId;
     }
 
     /**

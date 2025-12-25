@@ -59,6 +59,27 @@ public interface PurchaseOrderMapper {
             "POQty AS poQty, POPrice AS poPrice, ShortageID AS shortageId " +
             "FROM PURCHASE_ITEM WHERE POID = #{poid} ORDER BY ItemID")
     List<PurchaseItem> findPurchaseItemsByPoId(@Param("poid") String poid);
+
+    /**
+     * 根据采购单号查询主表
+     */
+    @Select("SELECT POID AS poid, SupplierID AS supplierId, PODate AS poDate, POStatus AS poStatus " +
+            "FROM PURCHASE_ORDER WHERE POID = #{poid}")
+    PurchaseOrder findPurchaseOrderById(@Param("poid") String poid);
+
+    /**
+     * 根据采购单号和明细行号查询单条明细
+     */
+    @Select("SELECT POID AS poid, ItemID AS itemId, BookID AS bookId, " +
+            "POQty AS poQty, POPrice AS poPrice, ShortageID AS shortageId " +
+            "FROM PURCHASE_ITEM WHERE POID = #{poid} AND ItemID = #{itemId}")
+    PurchaseItem findPurchaseItemById(@Param("poid") String poid, @Param("itemId") Integer itemId);
+
+    /**
+     * 更新采购单状态
+     */
+    @Update("UPDATE PURCHASE_ORDER SET POStatus = #{poStatus} WHERE POID = #{poid}")
+    int updatePurchaseOrderStatus(@Param("poid") String poid, @Param("poStatus") String poStatus);
 }
 
 

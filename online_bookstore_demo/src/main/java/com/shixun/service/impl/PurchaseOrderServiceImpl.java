@@ -1,6 +1,7 @@
 package com.shixun.service.impl;
 
 import com.shixun.mapper.PurchaseOrderMapper;
+import com.shixun.mapper.bookmapper;
 import com.shixun.pojo.CreatePurchaseOrderDTO;
 import com.shixun.pojo.PageResult;
 import com.shixun.pojo.PurchaseItem;
@@ -23,6 +24,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
     @Autowired
     private PurchaseOrderMapper purchaseOrderMapper;
+
+    @Autowired
+    private bookmapper bookMapper;
 
     /**
      * 创建采购单
@@ -118,6 +122,63 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         Long total = purchaseOrderMapper.countPurchaseOrders();
         return new PageResult<>(list, total);
+    }
+
+    /**
+     * 采购到货登记（单条明细）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PurchaseOrder receivePurchase(String poid, Integer itemId, Integer arrivedQty) {
+        if (poid == null || poid.trim().isEmpty()) {
+            throw new IllegalArgumentException("采购单号不能为空");
+        }
+        if (itemId == null) {
+            throw new IllegalArgumentException("明细行号不能为空");
+        }
+        if (arrivedQty == null || arrivedQty <= 0) {
+            throw new IllegalArgumentException("到货数量必须大于0");
+        }
+
+        // 查询采购单
+        PurchaseOrder po = purchaseOrderMapper.findPurchaseOrderById(poid);
+        if (po == null) {
+            throw new RuntimeException("采购单不存在");
+        }
+        if (PurchaseOrder.STATUS_CANCELLED.equals(po.getPoStatus())) {
+            throw new RuntimeException("采购单已取消，不能登记到货");
+        }
+
+        // 查询采购明细
+        PurchaseItem item = purchaseOrderMapper.findPurchaseItemById(poid, itemId);
+        if (item == null) {
+            throw new RuntimeException("采购明细不存在");
+        }
+
+        // 简单规则：到货数量不能大于采购数量（演示版，可根据需要放宽）
+        if (arrivedQty > item.getPoQty()) {
+            throw new RuntimeException("到货数量不能大于采购数量（采购数量：" + item.getPoQty()
+                    + "，到货数量：" + arrivedQty + "）");
+        }
+
+        // 增加库存
+        int rows = bookMapper.adjustStock(item.getBookId(), arrivedQty);
+        if (rows <= 0) {
+            throw new RuntimeException("更新库存失败");
+        }
+
+        // 更新采购单状态（仅按本次到货与该明细采购数量对比，未做整单统计）
+        String newStatus = (arrivedQty < item.getPoQty())
+                ? PurchaseOrder.STATUS_PARTIAL
+                : PurchaseOrder.STATUS_ARRIVED;
+
+        int statusRows = purchaseOrderMapper.updatePurchaseOrderStatus(poid, newStatus);
+        if (statusRows <= 0) {
+            throw new RuntimeException("更新采购单状态失败");
+        }
+
+        po.setPoStatus(newStatus);
+        return po;
     }
 
     /**
